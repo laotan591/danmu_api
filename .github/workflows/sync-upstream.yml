@@ -1,0 +1,32 @@
+name: sync-upstream
+
+on:
+  schedule:
+    - cron: '17 3 * * *'      # 每天 UTC 03:17 ≈ 北京时间 11:17
+  workflow_dispatch:           # 也可以在 Actions 页手动点一下
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Merge upstream/main
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/huangxd-/danmu_api.git
+          git fetch upstream main
+
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "已是最新，跳过"; exit 0
+          fi
+
+          git merge --ff-only upstream/main
+          git push origin HEAD:main
